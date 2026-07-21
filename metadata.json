@@ -1,0 +1,6 @@
+{
+  "name": "XASİL CHAT",
+  "description": "Premium AI chat application powered by Gemini and open-source models like Llama 3, Gemma, Mistral, and DeepSeek, styled as a copy of the high-end chatbot interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

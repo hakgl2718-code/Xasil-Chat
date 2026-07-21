@@ -1,0 +1,21 @@
+{
+  "collections": {
+    "users": {
+      "path": "users/{userId}",
+      "schema": {
+        "uid": "string",
+        "displayName": "string",
+        "email": "string",
+        "isPremium": "boolean",
+        "messageCount": "number",
+        "imageCount": "number",
+        "lastActiveDate": "string",
+        "createdAt": "string"
+      },
+      "rules": {
+        "read": "request.auth != null && request.auth.uid == userId",
+        "write": "request.auth != null && request.auth.uid == userId"
+      }
+    }
+  }
+}

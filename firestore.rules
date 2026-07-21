@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && data.isPremium is bool
+        && data.messageCount is int && data.messageCount >= 0
+        && data.imageCount is int && data.imageCount >= 0
+        && data.lastActiveDate is string && data.lastActiveDate.size() == 10
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    // Users Collection rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      
+      allow create: if isOwner(userId) 
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().isPremium == false // Cannot auto-register as Premium
+        && incoming().messageCount == 0
+        && incoming().imageCount == 0;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        // Cannot change critical fields or self-grant premium
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Toggle Premium (Subscribe)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['isPremium'])) ||
+          // Action 2: Increment counts or change lastActiveDate
+          (incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'imageCount', 'lastActiveDate', 'displayName']))
+        );
+
+      allow delete: if false; // Users cannot be deleted from client SDK
+    }
+  }
+}
